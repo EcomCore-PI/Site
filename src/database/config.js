@@ -39,6 +39,28 @@ function executar(instrucao, valores) {
     });
 }
 
+async function transacao(operacao) {
+    if (process.env.AMBIENTE_PROCESSO !== "producao" && process.env.AMBIENTE_PROCESSO !== "desenvolvimento") {
+        throw new Error("AMBIENTE NÃO CONFIGURADO EM .env");
+    }
+
+    const conexao = mysql.createConnection(mySqlConfig).promise();
+    try {
+        await conexao.beginTransaction();
+        try {
+            const resultado = await operacao(conexao);
+            await conexao.commit();
+            return resultado;
+        } catch (erro) {
+            await conexao.rollback();
+            throw erro;
+        }
+    } finally {
+        await conexao.end();
+    }
+}
+
 module.exports = {
-    executar
+    executar,
+    transacao
 };
