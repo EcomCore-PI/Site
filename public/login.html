@@ -66,125 +66,134 @@
     </div>
 
     <script>
+    function entrar() {
+        aguardar();
 
-        function entrar() {
-            aguardar();
+        var emailVar = email_input.value;
+        var senhaVar = senha_input.value;
 
-            var emailVar = email_input.value;
-            var senhaVar = senha_input.value;
+        if (emailVar == "" || senhaVar == "") {
+            cardErro.style.display = "block";
+            mensagem_erro.innerHTML = "Preencha todos os campos para continuar.";
+            finalizarAguardar();
+            return false;
+        } else {
+            setTimeout(sumirMensagem, 5000);
+        }
 
-            if (emailVar == "" || senhaVar == "") {
-                cardErro.style.display = "block";
-                mensagem_erro.innerHTML = "(Mensagem de erro para todos os campos em branco)";
-                finalizarAguardar();
-                return false;
+        fetch("/usuarios/autenticar", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                emailServer: emailVar,
+                senhaServer: senhaVar
+            })
+        }).then(function (resposta) {
+            if (resposta.ok) {
+                resposta.json().then(json => {
+                    sessionStorage.EMAIL_USUARIO = json.email;
+                    sessionStorage.NOME_USUARIO = json.nome;
+                    sessionStorage.ID_USUARIO = json.id;
+                    sessionStorage.CARGO_USUARIO = json.cargo;
+                    sessionStorage.FK_EMPRESA = json.fk_empresa;
+                    sessionStorage.TOKEN_SESSAO = json.token;
+
+                    const cargo = String(json.cargo || "").trim().toLowerCase();
+                    const nomeUsuario = String(json.nome || "").trim().toLowerCase();
+                    const emailUsuario = String(json.email || "").trim().toLowerCase();
+
+                    if (cargo === "rh") {
+                        window.location.assign("./empresa.html");
+                        return;
+                    }
+
+                    if (cargo !== "analista" && cargo !== "gestor") {
+                        finalizarAguardar("O cargo deste usuário não possui uma tela configurada.");
+                        return;
+                    }
+
+                    // Busca o servidor da empresa (comum para Analista e Gestor)
+                    fetch("/servidores/empresa/" + json.fk_empresa)
+                        .then(function (r) {
+                            if (!r.ok) throw new Error("Erro ao buscar servidores da empresa");
+                            return r.json();
+                        })
+                        .then(function (lista) {
+                            if (!Array.isArray(lista) || lista.length === 0) {
+                                finalizarAguardar("Sua empresa ainda não possui servidor cadastrado.");
+                                return;
+                            }
+
+                            const servidor = lista[0];
+                            const idServidor = servidor.id || servidor.id_servidor;
+
+                            if (!idServidor) {
+                                finalizarAguardar("Servidor cadastrado sem identificador válido.");
+                                return;
+                            }
+
+                            sessionStorage.ID_SERVIDOR = idServidor;
+                            const baseMonitoramento = window.location.protocol + "//" + window.location.hostname + ":8000";
+                            let rotaDestino = "";
+
+                            if (cargo === "analista") {
+                                // Analista: acessa dashboards técnicas (CPU, Memória, Disco, Rede)
+                                if (nomeUsuario.includes("joão") || nomeUsuario.includes("joao") || emailUsuario.includes("joao")) {
+                                    rotaDestino = "/Individuais/João-Miguel/memoria.html";
+                                } else if (nomeUsuario.includes("ana") || emailUsuario.includes("ana")) {
+                                    rotaDestino = "/Individuais/Ana-Clara/disco.html";
+                                } else if (nomeUsuario.includes("matheus") || emailUsuario.includes("math")) {
+                                    rotaDestino = "/Individuais/Matheus/rede.html";
+                                } else {
+                                    // Rota padrão para qualquer analista (ex: Marco ou novos analistas)
+                                    rotaDestino = "/Individuais/Marco/cpu.html";
+                                }
+                            } else if (cargo === "gestor") {
+                                // Gestor: acessa dashboard Geral ou Financeira
+                                if (nomeUsuario.includes("isabelle") || emailUsuario.includes("isa")) {
+                                    rotaDestino = "/Individuais/Isabelle/financeiro.html";
+                                } else {
+                                    // AJUSTE AQUI: coloque o caminho real da sua dashboard geral
+                                    rotaDestino = "/geral.html"; 
+                                }
+                            }
+
+                            const nomeParam = encodeURIComponent(json.nome || cargo);
+                            window.location.assign(`${baseMonitoramento}${rotaDestino}?servidor=${idServidor}&nome=${nomeParam}`);
+                        })
+                        .catch(function (erro) {
+                            console.error(erro);
+                            finalizarAguardar("Não foi possível buscar o servidor da empresa.");
+                        });
+                });
+
             } else {
-                setTimeout(sumirMensagem, 5000);
+                resposta.text().then(texto => {
+                    console.error(texto);
+                    finalizarAguardar(texto);
+                });
             }
 
-            fetch("/usuarios/autenticar", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    emailServer: emailVar,
-                    senhaServer: senhaVar
-                })
-            }).then(function (resposta) {
-                if (resposta.ok) {
-                    resposta.json().then(json => {
-                        sessionStorage.EMAIL_USUARIO = json.email;
-                        sessionStorage.NOME_USUARIO = json.nome;
-                        sessionStorage.ID_USUARIO = json.id;
-                        sessionStorage.CARGO_USUARIO = json.cargo;
-                        sessionStorage.FK_EMPRESA = json.fk_empresa;
-                        sessionStorage.TOKEN_SESSAO = json.token;
-
-                        const cargo = String(json.cargo || "").trim().toLowerCase();
-                        const nomeUsuario = String(json.nome || "").trim().toLowerCase();
-                        const emailUsuario = String(json.email || "").trim().toLowerCase();
-
-                        let rotaDestino = "/index.html";
-                        if (nomeUsuario.includes("marco") || emailUsuario.includes("marco")) {
-                            rotaDestino = "/Individuais/Marco/cpu.html";
-                        } else if (nomeUsuario.includes("joão") || nomeUsuario.includes("joao") || emailUsuario.includes("joao")) {
-                            rotaDestino = "/Individuais/João-Miguel/memoria.html";
-                        } else if (nomeUsuario.includes("ana") || emailUsuario.includes("ana")) {
-                            rotaDestino = "/Individuais/Ana-Clara/disco.html";
-                        } else if (nomeUsuario.includes("matheus") || emailUsuario.includes("math")) {
-                            rotaDestino = "/Individuais/Matheus/rede.html";
-                        } else if (nomeUsuario.includes("isabelle") || emailUsuario.includes("isa")) {
-                            rotaDestino = "/Individuais/Isabelle/financeiro.html";
-                        }
-
-                        const baseMonitoramento = window.location.protocol + "//" + window.location.hostname + ":8000";
-                        const urlMonitoramento = baseMonitoramento + rotaDestino;
-
-                        if (["analista", "gestor", "admin"].includes(cargo)) {
-                            fetch("/servidores/empresa/" + json.fk_empresa)
-                                .then(function (r) {
-                                    if (!r.ok) throw new Error("Erro ao buscar servidores da empresa");
-                                    return r.json();
-                                })
-                                .then(function (lista) {
-                                    if (!Array.isArray(lista) || lista.length === 0) {
-                                        finalizarAguardar("Sua empresa ainda não possui servidor cadastrado.");
-                                        return;
-                                    }
-
-                                    const servidor = lista[0];
-                                    const idServidor = servidor.id || servidor.id_servidor;
-
-                                    if (!idServidor) {
-                                        finalizarAguardar("Servidor cadastrado sem identificador válido.");
-                                        return;
-                                    }
-
-                                    sessionStorage.ID_SERVIDOR = idServidor;
-                                    const nomeParam = encodeURIComponent(json.nome || "Analista");
-                                    window.location.assign(`${urlMonitoramento}?servidor=${idServidor}&nome=${nomeParam}`);
-                                })
-                                .catch(function (erro) {
-                                    console.error(erro);
-                                    finalizarAguardar("Não foi possível buscar o servidor da empresa.");
-                                });
-                        } else if (cargo === "rh") {
-                            window.location.assign("./empresa.html");
-                        } else {
-                            finalizarAguardar("O cargo deste usuário não possui uma tela configurada.");
-                        }
-                    });
-
-                } else {
-                    resposta.text().then(texto => {
-                        console.error(texto);
-                        finalizarAguardar(texto);
-                    });
-                }
-
-            }).catch(function (erro) {
-                console.log(erro);
-                finalizarAguardar("Não foi possível conectar ao servidor. Tente novamente.");
-            });
-
-            return false;
-        }
-
-        [email_input, senha_input].forEach(function (campo) {
-            campo.addEventListener("keydown", function (event) {
-                if (event.key === "Enter") {
-                    event.preventDefault();
-                    entrar();
-                }
-            });
+        }).catch(function (erro) {
+            console.log(erro);
+            finalizarAguardar("Não foi possível conectar ao servidor. Tente novamente.");
         });
 
-        function sumirMensagem() {
-            cardErro.style.display = "none";
-        }
+        return false;
+    }
 
-    </script>
-</body>
+    [email_input, senha_input].forEach(function (campo) {
+        campo.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                entrar();
+            }
+        });
+    });
 
-</html>
+    function sumirMensagem() {
+        cardErro.style.display = "none";
+    }
+</script>
