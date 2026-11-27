@@ -99,6 +99,7 @@
                         sessionStorage.ID_USUARIO = json.id;
                         sessionStorage.CARGO_USUARIO = json.cargo;
                         sessionStorage.FK_EMPRESA = json.fk_empresa;
+                        sessionStorage.TOKEN_SESSAO = json.token;
 
                         const cargo = String(json.cargo || "").trim().toLowerCase();
                         const nomeUsuario = String(json.nome || "").trim().toLowerCase();
