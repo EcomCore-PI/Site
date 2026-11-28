@@ -136,10 +136,12 @@
 
                             sessionStorage.ID_SERVIDOR = idServidor;
                             const baseMonitoramento = window.location.protocol + "//" + window.location.hostname + ":8000";
+                            const nomeParam = encodeURIComponent(json.nome || cargo);
+                            const cargoParam = encodeURIComponent(cargo);
                             let rotaDestino = "";
 
                             if (cargo === "analista") {
-                                // Analista: acessa dashboards técnicas (CPU, Memória, Disco, Rede)
+                                // Analista: acessa dashboards individuais e pode transitar entre os servidores
                                 if (nomeUsuario.includes("joão") || nomeUsuario.includes("joao") || emailUsuario.includes("joao")) {
                                     rotaDestino = "/Individuais/João-Miguel/memoria.html";
                                 } else if (nomeUsuario.includes("ana") || emailUsuario.includes("ana")) {
@@ -147,21 +149,14 @@
                                 } else if (nomeUsuario.includes("matheus") || emailUsuario.includes("math")) {
                                     rotaDestino = "/Individuais/Matheus/rede.html";
                                 } else {
-                                    // Rota padrão para qualquer analista (ex: Marco ou novos analistas)
                                     rotaDestino = "/Individuais/Marco/cpu.html";
                                 }
                             } else if (cargo === "gestor") {
-                                // Gestor: acessa dashboard Geral ou Financeira
-                                if (nomeUsuario.includes("isabelle") || emailUsuario.includes("isa")) {
-                                    rotaDestino = "/Individuais/Isabelle/financeiro.html";
-                                } else {
-                                    // AJUSTE AQUI: coloque o caminho real da sua dashboard geral
-                                    rotaDestino = "/geral.html"; 
-                                }
+                                // Gestor: vai direto para a Dashboard Geral já existente no Monitor (porta 8000)
+                                rotaDestino = "/index.html";
                             }
 
-                            const nomeParam = encodeURIComponent(json.nome || cargo);
-                            window.location.assign(`${baseMonitoramento}${rotaDestino}?servidor=${idServidor}&nome=${nomeParam}`);
+                            window.location.assign(`${baseMonitoramento}${rotaDestino}?servidor=${idServidor}&nome=${nomeParam}&cargo=${cargoParam}`);
                         })
                         .catch(function (erro) {
                             console.error(erro);
