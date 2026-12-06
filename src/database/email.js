@@ -1,4 +1,5 @@
 const nodemailer = require("nodemailer");
+const tls = require("node:tls");
 
 function criarTransportador() {
     const host = process.env.EMAIL_SMTP_HOST;
@@ -14,6 +15,10 @@ function criarTransportador() {
         host,
         port,
         secure: port === 465,
+        requireTLS: true,
+        tls: typeof tls.getCACertificates === "function" ? {
+            ca: [...new Set([...tls.getCACertificates("default"), ...tls.getCACertificates("system")])]
+        } : undefined,
         auth: { user, pass }
     });
 }
