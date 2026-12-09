@@ -92,7 +92,14 @@ function atualizar(id, nova_senha, fk_empresa) {
 }
 
 function remover(id, fk_empresa) {
-    return database.executar(`DELETE FROM usuario WHERE id = ? AND fk_empresa = ?`, [id, fk_empresa]);
+    return database.executar(
+        `UPDATE usuario
+         SET ativo = 0,
+             token_ativacao_hash = NULL,
+             token_ativacao_expira = NULL
+         WHERE id = ? AND fk_empresa = ? AND ativo = 1`,
+        [id, fk_empresa]
+    );
 }
 
 function listar(fk_empresa) {
