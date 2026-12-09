@@ -7,6 +7,7 @@ function autenticar(email) {
         FROM usuario u
         JOIN tipo_cargo tc ON tc.id = u.fk_cargo
         WHERE LOWER(u.email) = LOWER(?)
+          AND u.ativo = 1
         LIMIT 1;
     `;
     return database.executar(instrucaoSql, [email]);
